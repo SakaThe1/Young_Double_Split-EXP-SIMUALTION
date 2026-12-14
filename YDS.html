@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quantum Wave Optics | Advanced Research Laboratory v4.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════════════════════
+   DESIGN SYSTEM & TOKENS
+   ════════════════════════════════════════════════════════════ */
+:root {
+  /* Core Palette */
+  --bg-deep:      #000a08;
+  --bg-mid:       #001410;
+  --bg-light:     #001f19;
+  
+  --accent:       #D4AF37; /* Royal Gold */
+  --accent-hi:    #F0CF60;
+  --accent-low:   rgba(212, 175, 55, 0.15);
+  
+  --quantum:      #00FFCC;
+  --error:        #FF4B4B;
+  --text-main:    #E6F0EC;
+  --text-muted:   rgba(230, 240, 236, 0.5);
+  
+  /* Glassmorphism */
+  --glass:        rgba(0, 15, 12, 0.82);
+  --glass-border: rgba(212, 175, 55, 0.2);
+  --glass-glow:   0 32px 80px rgba(0, 0, 0, 0.7);
+  
+  /* Layout */
+  --panel-w:      340px;
+  --spacing:      24px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-font-smoothing: antialiased; }
+html, body { width:100%; height:100%; overflow:hidden; background:var(--bg-deep); font-family:'Outfit', sans-serif; color:var(--text-main); }
+
+#cv { position:fixed; inset:0; z-index:1; outline: none; }
+
+/* ── Loading Environment ─────────────────────────── */
+#loading-overlay {
+  position:fixed; inset:0; z-index:1000;
+  background:var(--bg-deep);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.loader-content { text-align:center; }
+.loader-brand   { font-family:'Syne', sans-serif; font-size:2.5rem; font-weight:800; letter-spacing:-0.02em; color:var(--white); margin-bottom:8px; }
+.loader-status  { font-family:'Space Mono', monospace; font-size:0.65rem; color:var(--accent); text-transform:uppercase; letter-spacing:0.3em; }
+.loader-bar-wrap { width:280px; height:2px; background:rgba(212,175,55,0.1); border-radius:4px; margin-top:32px; overflow:hidden; }
+.loader-bar      { height:100%; background:var(--accent); width:0%; transition: width 0.3s ease; }
+
+/* ── HUD Layout ──────────────────────────────────── */
+#hud-left, #hud-right, #hud-bottom { position:fixed; z-index:100; pointer-events:none; }
+#hud-left   { top:var(--spacing); left:var(--spacing); width:var(--panel-w); display:flex; flex-direction:column; gap:var(--spacing); }
+#hud-right  { top:var(--spacing); right:var(--spacing); width:var(--panel-w); display:flex; flex-direction:column; gap:var(--spacing); }
+#hud-bottom { bottom:var(--spacing); left:50%; transform:translateX(-50%); display:flex; gap:12px; }
+
+.panel {
+  background:var(--glass); backdrop-filter:blur(32px) saturate(1.8); -webkit-backdrop-filter:blur(32px) saturate(1.8);
+  border:1px solid var(--glass-border); border-radius:24px; padding:28px;
+  box-shadow:var(--glass-glow), inset 0 1px 0 rgba(255,255,255,0.1);
+  pointer-events:all;
+}
+
+/* ── Typography & UI Elements ─────────────────────── */
+.label-xs { font-family:'Space Mono', monospace; font-size:0.58rem; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.25em; margin-bottom:6px; display:block; }
+.title-lg { font-family:'Syne', sans-serif; font-size:1.4rem; font-weight:800; color:var(--text-main); line-height:1.1; margin-bottom:20px; }
+
+/* Sliders */
+.control-group { margin-bottom:22px; }
+.control-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.control-name   { font-size:0.75rem; color:var(--text-muted); font-weight:600; }
+.control-val    { font-family:'Space Mono', monospace; font-size:1rem; color:var(--accent-hi); font-weight:700; }
+
+input[type=range] {
+  -webkit-appearance:none; width:100%; height:4px; background:rgba(255,255,255,0.1); border-radius:4px; outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:20px; height:20px; border-radius:50%; background:var(--accent); border:4px solid var(--bg-mid); box-shadow:0 0 15px rgba(212,175,55,0.5);
+}
+
+/* Buttons */
+.btn-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:24px; }
+.btn-action {
+  padding:14px; background:var(--accent-low); border:1px solid var(--glass-border); border-radius:14px;
+  color:var(--accent); font-family:'Space Mono', monospace; font-size:0.65rem; font-weight:700; text-transform:uppercase;
+  letter-spacing:0.1em; cursor:pointer; transition:0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.btn-action:hover { background:var(--accent); color:var(--bg-deep); border-color:var(--accent); transform:translateY(-2px); box-shadow:0 10px 20px rgba(212,175,55,0.2); }
+.btn-primary { grid-column: span 2; background:var(--accent); color:var(--bg-deep); font-weight:800; font-size:0.75rem; }
+
+/* Readouts */
+.readout-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.readout-box  { background:rgba(0,0,0,0.3); padding:16px; border-radius:16px; border:1px solid rgba(255,255,255,0.04); }
+.readout-k    { font-size:0.55rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.1em; margin-bottom:4px; display:block; }
+.readout-v    { font-family:'Space Mono', monospace; font-size:0.9rem; color:var(--white); font-weight:700; }
+
+/* ── Analytics & Logs ────────────────────────────── */
+#data-log { height:120px; overflow-y:auto; font-family:'Space Mono', monospace; font-size:0.6rem; color:var(--text-muted); margin-top:16px; border-top:1px solid rgba(255,255,255,0.05); padding-top:12px; scrollbar-width: none; }
+#data-log::-webkit-scrollbar { display:none; }
+.log-entry { margin-bottom:4px; display:flex; gap:10px; }
+.log-time  { color:var(--accent); opacity:0.6; }
+
+/* Mode Switch */
+.mode-switch { display:flex; background:rgba(0,0,0,0.4); border-radius:12px; padding:4px; margin-bottom:24px; gap:4px; }
+.mode-opt    { flex:1; padding:10px; border:none; background:none; color:var(--text-muted); font-size:0.65rem; font-weight:700; text-transform:uppercase; border-radius:8px; cursor:pointer; transition:0.3s; }
+.mode-opt.active { background:var(--accent); color:var(--bg-deep); }
+.mode-opt.active.quantum { background:var(--quantum); }
+
+/* Spectrum Visualizer */
+.spectrum-bar { width:100%; height:8px; border-radius:4px; margin-top:12px; background:linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f); opacity:0.6; position:relative; }
+.spectrum-cur { position:absolute; top:-4px; width:4px; height:16px; background:white; border-radius:2px; box-shadow:0 0 10px white; transition:left 0.1s; pointer-events:none; }
+
+</style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay">
+  <div class="loader-content">
+    <div class="loader-brand">QUANTUM OPTICS LAB</div>
+    <div class="loader-status" id="loader-text">Initializing Physics Engine...</div>
+    <div class="loader-bar-wrap"><div class="loader-bar" id="loader-fill"></div></div>
+  </div>
+</div>
+
+<canvas id="cv"></canvas>
+
+<!-- HUD LEFT: Control Center -->
+<div id="hud-left">
+  <div class="panel">
+    <span class="label-xs">Research Facility v4.0.2</span>
+    <h1 class="title-lg">Experimental<br>Parameters</h1>
+    
+    <div class="mode-switch">
+      <button class="mode-opt active" id="mode-wave">Wave Mode</button>
+      <button class="mode-opt" id="mode-quantum">Quantum Mode</button>
+    </div>
+
+    <div class="control-group">
+      <div class="control-header"><span class="control-name">Wavelength (λ)</span><span class="control-val" id="val-lambda">550 nm</span></div>
+      <input type="range" id="sl-lambda" min="400" max="700" value="550">
+      <div class="spectrum-bar"><div class="spectrum-cur" id="spec-cur"></div></div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-header"><span class="control-name">Slit Separation (d)</span><span class="control-val" id="val-d">0.50 mm</span></div>
+      <input type="range" id="sl-d" min="0.1" max="1.5" step="0.01" value="0.5">
+    </div>
+
+    <div class="control-group">
+      <div class="control-header"><span class="control-name">Screen Distance (D)</span><span class="control-val" id="val-dist">2.0 m</span></div>
+      <input type="range" id="sl-dist" min="1" max="6" step="0.1" value="2.0">
+    </div>
+
+    <div class="btn-grid">
+      <button class="btn-action btn-primary" id="btn-cinematic">Initiate Lab Sequence</button>
+      <button class="btn-action" id="btn-reset">Reset Environment</button>
+      <button class="btn-action" id="btn-export">Export Dataset</button>
+    </div>
+  </div>
+</div>
+
+<!-- HUD RIGHT: Analytics & Physics -->
+<div id="hud-right">
+  <div class="panel">
+    <span class="label-xs">Physics Computation</span>
+    <h1 class="title-lg">Real-Time<br>Analysis</h1>
+    
+    <div class="readout-grid">
+      <div class="readout-box"><span class="readout-k">Fringe Width (β)</span><span class="readout-v" id="ro-beta">2.20 mm</span></div>
+      <div class="readout-box"><span class="readout-k">Phase Offset (φ)</span><span class="readout-v" id="ro-phase">0.00 rad</span></div>
+      <div class="readout-box"><span class="readout-k">Photon Events</span><span class="readout-v" id="ro-photons">0</span></div>
+      <div class="readout-box"><span class="readout-k">Interference Order</span><span class="readout-v">n=12</span></div>
+    </div>
+
+    <div id="data-log">
+      <div class="log-entry"><span class="log-time">[00:00:01]</span> System initialized.</div>
+      <div class="log-entry"><span class="log-time">[00:00:02]</span> Physics kernel active.</div>
+    </div>
+  </div>
+
+  <div class="panel" style="padding:20px;">
+    <span class="label-xs">Formulaic Breakdown</span>
+    <div style="font-size:0.75rem; color:var(--text-muted); font-style:italic; margin-top:10px;">
+      I(θ) = I₀ [ sinc(πa sinθ / λ) ]² [ cos(πd sinθ / λ) ]²
+    </div>
+  </div>
+</div>
+
+<div id="hud-bottom">
+  <div class="panel" style="padding:10px 24px; border-radius:40px; font-size:0.65rem; color:var(--text-muted); letter-spacing:0.1em; display:flex; gap:20px;">
+    <span>DRAG TO ROTATE LAB</span>
+    <span style="color:var(--accent)">•</span>
+    <span>SCROLL TO ZOOM SENSORS</span>
+    <span style="color:var(--accent)">•</span>
+    <span>CLICK COMPONENTS TO INSPECT</span>
+  </div>
+</div>
+
+<!-- VIRTUAL LABORATORY CORE ENGINE -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<script>
+/**
+ * ════════════════════════════════════════════════════════════
+ * QUANTUM OPTICS RESEARCH LAB - CORE SYSTEM
+ * Developed for High-Fidelity Physics Simulation
+ * ════════════════════════════════════════════════════════════
+ */
+
+class LaboratoryEngine {
+    constructor() {
+        this.config = {
+            lambdaNm: 550,
+            dMm: 0.5,
+            distM: 2.0,
+            mode: 'wave',
+            photonCount: 0,
+            maxPhotons: 35000,
+            barrierX: 0,
+            sourceX: -15
+        };
+
+        this.initialized = false;
+        this.initThree();
+        this.initPhysics();
+        this.initEnvironment();
+        this.initUI();
+        this.animate();
+        
+        this.startSequence();
+    }
+
+    // ── Infrastructure ──────────────────────────────────────────
+    initThree() {
+        const canvas = document.getElementById('cv');
+        this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.outputEncoding = THREE.sRGBEncoding;
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x000605);
+        this.scene.fog = new THREE.FogExp2(0x000605, 0.015);
+
+        this.camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        this.camera.position.set(12, 10, 25);
+
+        this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
+        this.controls.enableDamping = true;
+        this.controls.dampingFactor = 0.05;
+        this.controls.maxDistance = 150;
+        this.controls.target.set(5, 0, 0);
+
+        window.addEventListener('resize', () => this.onResize());
+    }
+
+    initPhysics() {
+        this.clock = new THREE.Clock();
+        this.physicsDelta = 0;
+        
+        // Intensity Lookup Buffer (for Quantum Sampling performance)
+        this.intensityCache = new Float32Array(1000);
+    }
+
+    // ── Environment & Laboratory ────────────────────────────────
+    initEnvironment() {
+        // Advanced Lighting
+        const ambient = new THREE.AmbientLight(0x004d40, 0.4);
+        this.scene.add(ambient);
+
+        const spot = new THREE.SpotLight(0xffffff, 2);
+        spot.position.set(-20, 20, 20);
+        spot.angle = Math.PI / 6;
+        spot.penumbra = 0.5;
+        this.scene.add(spot);
+
+        // Ground Grid (Laboratory Floor)
+        const grid = new THREE.GridHelper(200, 100, 0x003322, 0x001108);
+        grid.position.y = -6;
+        grid.material.opacity = 0.3;
+        grid.material.transparent = true;
+        this.scene.add(grid);
+
+        // Laboratory Bench
+        const benchGeo = new THREE.BoxGeometry(100, 0.5, 30);
+        const benchMat = new THREE.MeshStandardMaterial({ color: 0x0a1a15, metalness: 0.9, roughness: 0.1 });
+        const bench = new THREE.Mesh(benchGeo, benchMat);
+        bench.position.set(0, -6.3, 0);
+        this.scene.add(bench);
+
+        this.buildOpticalRails();
+        this.buildLaserSystem();
+        this.buildBarrierSystem();
+        this.buildSensorScreen();
+        this.initWaveVisualization();
+        this.initQuantumSystem();
+    }
+
+    buildOpticalRails() {
+        const railGeo = new THREE.CylinderGeometry(0.15, 0.15, 60, 8);
+        const railMat = new THREE.MeshStandardMaterial({ color: 0x333333, metalness: 1, roughness: 0.2 });
+        
+        const rail1 = new THREE.Mesh(railGeo, railMat);
+        rail1.rotation.z = Math.PI/2;
+        rail1.position.set(10, -5.5, 4);
+        this.scene.add(rail1);
+
+        const rail2 = rail1.clone();
+        rail2.position.z = -4;
+        this.scene.add(rail2);
+    }
+
+    buildLaserSystem() {
+        this.laserGroup = new THREE.Group();
+        
+        // Laser Housing
+        const housingGeo = new THREE.BoxGeometry(4, 2, 2);
+        const housingMat = new THREE.MeshStandardMaterial({ color: 0x111111, metalness: 1, roughness: 0.3 });
+        const housing = new THREE.Mesh(housingGeo, housingMat);
+        
+        // Laser Aperture
+        const apertureGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.5, 16);
+        const apertureMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+        const aperture = new THREE.Mesh(apertureGeo, apertureMat);
+        aperture.rotation.z = Math.PI/2;
+        aperture.position.x = 2;
+        
+        this.laserGroup.add(housing, aperture);
+        this.laserGroup.position.set(this.config.sourceX - 2, 0, 0);
+        this.scene.add(this.laserGroup);
+
+        // Internal Glow
+        this.laserLight = new THREE.PointLight(0xffffff, 4, 15);
+        this.laserLight.position.set(2.2, 0, 0);
+        this.laserGroup.add(this.laserLight);
+
+        // Volumetric Incident Beam (New)
+        const beamGeo = new THREE.CylinderGeometry(0.3, 0.3, 15, 16, 1, true);
+        this.beamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.15, side: THREE.DoubleSide });
+        this.incidentBeam = new THREE.Mesh(beamGeo, this.beamMat);
+        this.incidentBeam.rotation.z = Math.PI/2;
+        this.incidentBeam.position.x = 2 + 7.5;
+        this.laserGroup.add(this.incidentBeam);
+    }
+
+    buildBarrierSystem() {
+        this.barrierGroup = new THREE.Group();
+        this.barrierMat = new THREE.MeshStandardMaterial({ color: 0x1a2a24, metalness: 0.8, roughness: 0.2 });
+        this.slitGlowMat = new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveIntensity: 2 });
+        
+        this.scene.add(this.barrierGroup);
+        this.updateBarrier();
+    }
+
+    updateBarrier() {
+        while(this.barrierGroup.children.length) this.barrierGroup.remove(this.barrierGroup.children[0]);
+        
+        const dv = this.config.dMm * 6; // Spatial mapping
+        const gap = 0.12; 
+        const h = 10, w = 15, t = 0.4;
+
+        const addPart = (y0, y1) => {
+            const g = new THREE.BoxGeometry(t, y1-y0, w);
+            const m = new THREE.Mesh(g, this.barrierMat);
+            m.position.set(0, (y0+y1)/2, 0);
+            this.barrierGroup.add(m);
+        };
+
+        // Triple-block barrier for two slits
+        addPart(dv/2 + gap, h/2);
+        addPart(-dv/2 + gap, dv/2 - gap);
+        addPart(-h/2, -dv/2 - gap);
+
+        // Add slit glow meshes
+        const glowGeo = new THREE.PlaneGeometry(0.42, gap*2);
+        const g1 = new THREE.Mesh(glowGeo, this.slitGlowMat);
+        g1.rotation.y = Math.PI/2; g1.position.set(0.21, dv/2, 0);
+        const g2 = g1.clone();
+        g2.position.y = -dv/2;
+        this.barrierGroup.add(g1, g2);
+    }
+
+    buildSensorScreen() {
+        this.screenCanvas = document.createElement('canvas');
+        this.screenCanvas.width = 1024;
+        this.screenCanvas.height = 1024;
+        
+        this.screenTexture = new THREE.CanvasTexture(this.screenCanvas);
+        this.screenMat = new THREE.MeshStandardMaterial({ 
+            map: this.screenTexture, 
+            emissiveMap: this.screenTexture, 
+            emissiveIntensity: 0.8,
+            side: THREE.DoubleSide
+        });
+
+        this.screenMesh = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), this.screenMat);
+        this.screenMesh.rotation.y = -Math.PI/2;
+        this.scene.add(this.screenMesh);
+
+        // Industrial Screen Chassis (Fixed position to be behind)
+        const chassisGeo = new THREE.BoxGeometry(0.6, 16.5, 16.5);
+        const chassisMat = new THREE.MeshStandardMaterial({ color: 0x0a100e, metalness: 0.8, roughness: 0.2 });
+        const chassis = new THREE.Mesh(chassisGeo, chassisMat);
+        chassis.position.set(0.35, 0, 0); // Correctly placed behind the YZ plane
+        this.screenMesh.add(chassis);
+    }
+
+    initWaveVisualization() {
+        // 1. Plane Wavefronts (Incident)
+        this.incidentWaves = [];
+        const wfMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.2, side: THREE.DoubleSide });
+        for(let i=0; i<12; i++) {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 14), wfMat.clone());
+            m.rotation.y = Math.PI/2;
+            this.scene.add(m);
+            this.incidentWaves.push({ mesh: m, progress: i/12 });
+        }
+
+        // 2. Diffracted Circular Waves
+        this.diffractedRings = [];
+        const ringColor = new THREE.Color(0xffffff);
+        for(let i=0; i<15; i++) {
+            const r1 = this.createRingMesh(ringColor);
+            const r2 = this.createRingMesh(ringColor);
+            this.scene.add(r1, r2);
+            this.diffractedRings.push({ m1: r1, m2: r2, radius: (i/15)*20 });
+        }
+
+        // 3. Volumetric Interference Field
+        this.fieldUniforms = {
+            uTime: { value: 0 },
+            uWavelength: { value: 0.55 },
+            uSeparation: { value: 1.0 },
+            uColor: { value: new THREE.Color(1,1,1) }
+        };
+
+        const fieldMat = new THREE.ShaderMaterial({
+            uniforms: this.fieldUniforms,
+            transparent: true,
+            blending: THREE.AdditiveBlending,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            vertexShader: `
+                varying vec3 vWorldPos;
+                varying vec2 vUv;
+                void main() {
+                    vUv = uv;
+                    vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime;
+                uniform float uWavelength;
+                uniform float uSeparation;
+                uniform vec3 uColor;
+                varying vec3 vWorldPos;
+                
+                void main() {
+                    float x = vWorldPos.x;
+                    float y = vWorldPos.y;
+                    
+                    if(x < 0.0) discard;
+
+                    float k = 20.0 / uWavelength;
+                    float r1 = length(vec2(x, y - uSeparation/2.0));
+                    float r2 = length(vec2(x, y + uSeparation/2.0));
+                    
+                    // Wave Superposition
+                    float phase1 = k * r1 - uTime * 6.0;
+                    float phase2 = k * r2 - uTime * 6.0;
+                    
+                    float amp = (sin(phase1) + sin(phase2)) * 0.5;
+                    float intensity = amp * amp * (2.5 / (r1 + r2 + 1.0));
+                    
+                    // Atmospheric falloff & Edge Softening
+                    intensity *= smoothstep(0.0, 0.8, x);
+                    intensity *= (1.0 - smoothstep(uSeparation * 2.0, uSeparation * 4.0, x)); // Soften near screen
+                    intensity *= (1.0 - abs(vWorldPos.z) / 4.0);
+                    
+                    gl_FragColor = vec4(uColor * intensity * 2.8, intensity * 0.35);
+                }
+            `
+        });
+
+        // Vertical Field Plane
+        this.fieldMeshV = new THREE.Mesh(new THREE.PlaneGeometry(40, 15), fieldMat);
+        this.fieldMeshV.position.set(20, 0, 0.05);
+        this.scene.add(this.fieldMeshV);
+
+        // Horizontal Field Plane (Makes it a 3D Cross)
+        this.fieldMeshH = this.fieldMeshV.clone();
+        this.fieldMeshH.rotation.x = Math.PI / 2;
+        this.fieldMeshH.position.z = 0;
+        this.scene.add(this.fieldMeshH);
+    }
+
+    createRingMesh(color) {
+        const pts = [];
+        for(let i=0; i<=64; i++) {
+            const a = -Math.PI/2 + (i/64)*Math.PI;
+            pts.push(new THREE.Vector3(Math.cos(a), Math.sin(a), 0));
+        }
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.2 });
+        return new THREE.Line(geo, mat);
+    }
+
+    initQuantumSystem() {
+        this.photonGeometry = new THREE.BufferGeometry();
+        this.photonPositions = new Float32Array(this.config.maxPhotons * 3);
+        this.photonGeometry.setAttribute('position', new THREE.BufferAttribute(this.photonPositions, 3));
+        
+        this.photonMaterial = new THREE.PointsMaterial({
+            size: 0.05,
+            color: 0x00ffcc,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.AdditiveBlending
+        });
+
+        this.photonPoints = new THREE.Points(this.photonGeometry, this.photonMaterial);
+        this.photonPoints.visible = false;
+        this.scene.add(this.photonPoints);
+    }
+
+    // ── Physics Calculations ────────────────────────────────────
+    calculateIntensity(y, lam, d, D) {
+        const slit_a = 0.02 * 1e-3; // 0.02mm slit width
+        
+        const phase_int = Math.PI * d * y / (lam * D);
+        const alpha_diff = Math.PI * slit_a * y / (lam * D);
+        
+        const I_interference = Math.pow(Math.cos(phase_int), 2);
+        const sinc = alpha_diff === 0 ? 1 : Math.sin(alpha_diff) / alpha_diff;
+        const I_diffraction = Math.pow(sinc, 2);
+        
+        return I_interference * I_diffraction;
+    }
+
+    // ── Logic Updates ───────────────────────────────────────────
+    updateAll() {
+        const lam = this.config.lambdaNm * 1e-9;
+        const d = this.config.dMm * 1e-3;
+        const D = this.config.distM;
+        const color = this.getWavelengthColor(this.config.lambdaNm);
+
+        // 1. Sync Colors
+        this.laserLight.color.copy(color);
+        this.beamMat.color.copy(color); // Sync Beam
+        this.slitGlowMat.emissive.copy(color);
+        this.fieldUniforms.uColor.value.copy(color);
+        this.photonMaterial.color.copy(color);
+        this.incidentWaves.forEach(w => w.mesh.material.color.copy(color));
+        this.diffractedRings.forEach(r => {
+            r.m1.material.color.copy(color);
+            r.m2.material.color.copy(color);
+        });
+
+        // 2. Sync Geometry
+        this.updateBarrier();
+        this.fieldUniforms.uWavelength.value = this.config.lambdaNm / 550;
+        this.fieldUniforms.uSeparation.value = this.config.dMm * 6;
+        
+        const screenX = this.config.distM * 8;
+        gsap.to(this.screenMesh.position, { x: screenX, duration: 0.6, ease: "power2.out" });
+
+        // Update shader soften range based on screen position
+        this.fieldUniforms.uSeparation.value = this.config.dMm * 6;
+
+        // 3. Update HUD Data
+        const beta = (lam * D / d) * 1000;
+        document.getElementById('ro-beta').innerText = beta.toFixed(3) + ' mm';
+        document.getElementById('ro-phase').innerText = ((d * 1e-3) / lam).toFixed(2) + ' π';
+        document.getElementById('spec-cur').style.left = ((this.config.lambdaNm - 400) / 300 * 100) + '%';
+        
+        this.logEvent(`Param Update: λ=${this.config.lambdaNm}nm, d=${this.config.dMm}mm, D=${this.config.distM}m`);
+
+        this.updateScreenTexture();
+        if(this.config.mode === 'quantum') this.resetQuantum();
+    }
+
+    updateScreenTexture() {
+        const ctx = this.screenCanvas.getContext('2d');
+        const W = 1024, H = 1024;
+        const lam = this.config.lambdaNm * 1e-9;
+        const d = this.config.dMm * 1e-3;
+        const D = this.config.distM;
+        const color = this.getWavelengthColor(this.config.lambdaNm);
+        const R = color.r * 255, G = color.g * 255, B = color.b * 255;
+
+        ctx.fillStyle = '#010806';
+        ctx.fillRect(0, 0, W, H);
+
+        if(this.config.mode === 'wave') {
+            const imageData = ctx.createImageData(W, H);
+            const rangeY = 0.06; // 6cm vertical view
+
+            for(let py = 0; py < H; py++) {
+                const y = ((H/2 - py) / H) * rangeY * 2;
+                const I = this.calculateIntensity(y, lam, d, D);
+                
+                for(let px = 0; px < W; px++) {
+                    const idx = (py * W + px) * 4;
+                    const xFactor = 1.0 - Math.pow((px/W - 0.5) * 2, 6); // Vignette
+                    imageData.data[idx] = R * I * xFactor;
+                    imageData.data[idx+1] = G * I * xFactor;
+                    imageData.data[idx+2] = B * I * xFactor;
+                    imageData.data[idx+3] = 255;
+                }
+            }
+            ctx.putImageData(imageData, 0, 0);
+
+            // Integrated Analysis Overlays
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+            ctx.setLineDash([5, 10]);
+            ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        this.screenTexture.needsUpdate = true;
+    }
+
+    emitPhoton() {
+        if(this.config.photonCount >= this.config.maxPhotons) return;
+        
+        const lam = this.config.lambdaNm * 1e-9;
+        const d = this.config.dMm * 1e-3;
+        const D = this.config.distM;
+
+        let y;
+        while(true) {
+            y = (Math.random() - 0.5) * 0.12;
+            const prob = this.calculateIntensity(y, lam, d, D);
+            if(Math.random() < prob) break;
+        }
+
+        const idx = this.config.photonCount * 3;
+        const pos = this.photonPositions;
+        
+        // Final screen position mapping
+        pos[idx] = this.config.distM * 8;
+        pos[idx+1] = (Math.random() - 0.5) * 15;
+        pos[idx+2] = y * 250; 
+
+        this.config.photonCount++;
+        this.photonGeometry.attributes.position.needsUpdate = true;
+        document.getElementById('ro-photons').innerText = this.config.photonCount.toLocaleString();
+    }
+
+    resetQuantum() {
+        this.config.photonCount = 0;
+        const pos = this.photonPositions;
+        for(let i=0; i<pos.length; i++) pos[i] = 0;
+        this.photonGeometry.attributes.position.needsUpdate = true;
+        document.getElementById('ro-photons').innerText = '0';
+    }
+
+    // ── Interaction & Animation ────────────────────────────────
+    initUI() {
+        const getEl = id => document.getElementById(id);
+        
+        getEl('sl-lambda').oninput = (e) => {
+            this.config.lambdaNm = parseInt(e.target.value);
+            getEl('val-lambda').innerText = this.config.lambdaNm + ' nm';
+            this.updateAll();
+        };
+
+        getEl('sl-d').oninput = (e) => {
+            this.config.dMm = parseFloat(e.target.value);
+            getEl('val-d').innerText = this.config.dMm.toFixed(2) + ' mm';
+            this.updateAll();
+        };
+
+        getEl('sl-dist').oninput = (e) => {
+            this.config.distM = parseFloat(e.target.value);
+            getEl('val-dist').innerText = this.config.distM.toFixed(1) + ' m';
+            this.updateAll();
+        };
+
+        getEl('mode-wave').onclick = (e) => {
+            this.config.mode = 'wave';
+            e.target.classList.add('active');
+            getEl('mode-quantum').classList.remove('active', 'quantum');
+            this.fieldMeshV.visible = true;
+            this.fieldMeshH.visible = true;
+            this.photonPoints.visible = false;
+            this.updateAll();
+        };
+
+        getEl('mode-quantum').onclick = (e) => {
+            this.config.mode = 'quantum';
+            e.target.classList.add('active', 'quantum');
+            getEl('mode-wave').classList.remove('active');
+            this.fieldMeshV.visible = false;
+            this.fieldMeshH.visible = false;
+            this.photonPoints.visible = true;
+            this.resetQuantum();
+            this.updateAll();
+        };
+
+        getEl('btn-cinematic').onclick = () => this.runCinematic();
+        getEl('btn-reset').onclick = () => this.resetSimulation();
+        getEl('btn-export').onclick = () => this.exportDataset();
+    }
+
+    animate() {
+        requestAnimationFrame(() => this.animate());
+        const dt = this.clock.getDelta();
+        const time = performance.now() * 0.001;
+
+        this.fieldUniforms.uTime.value = time;
+
+        // Wavefront Motion (Synchronized)
+        this.incidentWaves.forEach(w => {
+            w.progress = (w.progress + dt * 0.5) % 1; // Faster for realism
+            w.mesh.position.x = this.config.sourceX + w.progress * (this.config.barrierX - this.config.sourceX);
+            w.mesh.material.opacity = Math.min(0.25, w.progress * 4, (1-w.progress) * 4);
+        });
+
+        // Ring Expansion (Phase-Locked)
+        const dv = this.config.dMm * 6;
+        this.diffractedRings.forEach(r => {
+            r.radius += dt * 6.25; // Locked to incident speed
+            if(r.radius > 30) r.radius = 0.01;
+            
+            r.m1.position.y = dv/2;
+            r.m2.position.y = -dv/2;
+            r.m1.position.z = 0.02; // Offset for rings
+            r.m2.position.z = 0.02;
+            
+            r.m1.scale.set(r.radius, r.radius, 1);
+            r.m2.scale.set(r.radius, r.radius, 1);
+            r.m1.material.opacity = Math.pow(1 - r.radius/30, 1.5) * 0.4;
+            r.m2.material.opacity = Math.pow(1 - r.radius/30, 1.5) * 0.4;
+        });
+
+        if(this.config.mode === 'quantum') {
+            for(let i=0; i<40; i++) this.emitPhoton();
+        }
+
+        this.controls.update();
+        this.renderer.render(this.scene, this.camera);
+    }
+
+    // ── Lab Sequences ───────────────────────────────────────────
+    startSequence() {
+        const fill = document.getElementById('loader-fill');
+        const overlay = document.getElementById('loading-overlay');
+        const text = document.getElementById('loader-text');
+
+        const steps = [
+            { t: "Calibrating Optical Axis...", p: 20 },
+            { t: "Aligning Laser Diode...", p: 50 },
+            { t: "Injecting Volumetric Atmosphere...", p: 80 },
+            { t: "Lab Ready.", p: 100 }
+        ];
+
+        let cur = 0;
+        const interval = setInterval(() => {
+            if(cur >= steps.length) {
+                clearInterval(interval);
+                overlay.style.opacity = 0;
+                setTimeout(() => overlay.style.display = 'none', 1000);
+                this.updateAll();
+                return;
+            }
+            text.innerText = steps[cur].t;
+            fill.style.width = steps[cur].p + '%';
+            cur++;
+        }, 600);
+    }
+
+    runCinematic() {
+        const tl = gsap.timeline();
+        this.logEvent("Initiating Cinematic Walkthrough...");
+        
+        tl.to(this.camera.position, { x: -8, y: 1, z: 5, duration: 2.5, ease: "power2.inOut" });
+        tl.to(this.camera.position, { x: 0, y: 0.5, z: 0.5, duration: 2, ease: "none" });
+        tl.to(this.camera.position, { x: this.config.distM * 8 + 8, y: 2, z: 6, duration: 3.5, ease: "power3.inOut" });
+        tl.to(this.camera.position, { x: 12, y: 10, z: 25, duration: 2.5, ease: "power2.out" });
+    }
+
+    resetSimulation() {
+        this.config.lambdaNm = 550;
+        this.config.dMm = 0.5;
+        this.config.distM = 2.0;
+        
+        document.getElementById('sl-lambda').value = 550;
+        document.getElementById('sl-d').value = 0.5;
+        document.getElementById('sl-dist').value = 2.0;
+        
+        this.updateAll();
+        this.logEvent("Environment Reset to Baseline.");
+    }
+
+    exportDataset() {
+        let csv = "Time,Wavelength_nm,Separation_mm,Distance_m,Intensity\n";
+        const now = new Date().toISOString();
+        for(let i=0; i<100; i++) {
+            const y = (i/100 - 0.5) * 0.1;
+            const I = this.calculateIntensity(y, this.config.lambdaNm*1e-9, this.config.dMm*1e-3, this.config.distM);
+            csv += `${now},${this.config.lambdaNm},${this.config.dMm},${this.config.distM},${I.toFixed(6)}\n`;
+        }
+        
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `optics_data_${Date.now()}.csv`; a.click();
+        this.logEvent("Dataset Exported successfully.");
+    }
+
+    logEvent(msg) {
+        const log = document.getElementById('data-log');
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+        entry.innerHTML = `<span class="log-time">[${time}]</span> ${msg}`;
+        log.prepend(entry);
+    }
+
+    getWavelengthColor(nm) {
+        let r=0, g=0, b=0;
+        if(nm<440){ r=-(nm-440)/60; b=1; }
+        else if(nm<490){ g=(nm-440)/50; b=1; }
+        else if(nm<510){ g=1; b=-(nm-510)/20; }
+        else if(nm<580){ r=(nm-510)/70; g=1; }
+        else if(nm<645){ r=1; g=-(nm-645)/65; }
+        else if(nm<=700){ r=1; }
+        const f = nm<420?0.3+0.7*(nm-380)/40:nm>680?0.3+0.7*(700-nm)/20:1;
+        return new THREE.Color(r*f, g*f, b*f);
+    }
+
+    onResize() {
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+}
+
+// Initialize Lab
+const Lab = new LaboratoryEngine();
+
+</script>
+</body>
+</html>
